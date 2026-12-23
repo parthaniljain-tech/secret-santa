@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Secret Santa 24BCF</title>
+<meta name="description" content="A Secret Santa draw for a college class. A student enters their roll number once, gets the roll number and name of the classmate they must gift, and can browse gift ideas for girls and boys. Festive green, red and gold gift-tag design.">
+<style>
+/* Layout: a candy-stripe ribbon on top, a centered gift tag as the one bold object, gift ideas as two plain columns below. */
+:root{
+  --bg:#f6efe2; --card:#fffaf0; --ink:#16301f; --muted:#56675b; --line:#dccfb6;
+  --green:#1f4d36; --on-green:#f6efe2; --red:#a8202d; --on-red:#fff6ea; --gold:#a97a1c; --soft:#efe5d0;
+  --display:"Young Serif",Georgia,serif; --body:"DM Sans",system-ui,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e251b; --card:#153627; --ink:#f3ead6; --muted:#a9b8a8; --line:#2c5442;
+  --green:#e9dfc6; --on-green:#0e251b; --red:#e0505b; --on-red:#1b0a0c; --gold:#e0b254; --soft:#1b4333; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e251b; --card:#153627; --ink:#f3ead6; --muted:#a9b8a8; --line:#2c5442;
+  --green:#e9dfc6; --on-green:#0e251b; --red:#e0505b; --on-red:#1b0a0c; --gold:#e0b254; --soft:#1b4333; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);margin:0}
+.stripe{height:12px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,var(--bg) 14px 28px)}
+.wrap{max-width:980px;margin-inline:auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 24px;margin-bottom:28px}
+.eyebrow{font:500 .75rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font:400 clamp(2.4rem,7vw,4rem)/1 var(--display);margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--red)}
+.hr{display:flex;align-items:flex-end;gap:16px}
+.santa{width:88px;height:88px;flex:none}
+.santa-row{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.santa-row .santa{width:64px;height:64px}
+.santa-row p{margin:0;font:400 1.2rem var(--display)}
+.count{font:500 .85rem var(--mono);color:var(--muted);text-align:right}
+.count b{display:block;font:400 2rem/1 var(--display);color:var(--ink)}
+nav{display:flex;gap:8px;margin-bottom:32px;border-bottom:1px solid var(--line)}
+nav button{font:600 .95rem var(--body);background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 14px;margin-bottom:-1px;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--red)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+section[hidden]{display:none}
+
+/* gift tag */
+.tag{position:relative;max-width:520px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);
+  padding:44px 32px 32px;clip-path:polygon(0 0,calc(100% - 36px) 0,100% 36px,100% 100%,0 100%);
+  border-radius:4px}
+.tag::before{content:"";position:absolute;top:14px;right:16px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
+.tag h2{font:400 1.7rem/1.15 var(--display);margin:0 0 8px;text-wrap:balance}
+.tag p{margin:0 0 18px;color:var(--muted)}
+label{display:block;font:500 .75rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+input{width:100%;font:500 1.4rem var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:12px 14px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+.btn{font:700 1rem var(--body);border:0;border-radius:4px;padding:13px 22px;cursor:pointer;background:var(--red);color:var(--on-red);margin-top:16px}
+.btn.alt{background:none;color:var(--ink);border:1.5px solid var(--line);margin-left:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.warn{font-size:.88rem;color:var(--muted);border-left:3px solid var(--gold);padding-left:12px;margin-top:18px}
+.err{color:var(--red);font-weight:600;margin:12px 0 0;min-height:1.4em}
+.you{font:500 1.15rem var(--mono);margin:6px 0 4px}
+.you small{display:block;font:400 .9rem var(--body);color:var(--muted)}
+.to{font:500 .75rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.target-roll{font:500 1.15rem var(--mono);letter-spacing:.1em;color:var(--muted);margin-top:14px}
+.target-name{font:400 clamp(1.8rem,6vw,2.6rem)/1.1 var(--display);margin:6px 0 20px;overflow-wrap:anywhere}
+.lock{display:inline-block;font:500 .75rem var(--mono);letter-spacing:.12em;text-transform:uppercase;border:1.5px solid var(--green);color:var(--green);padding:5px 10px;border-radius:3px;transform:rotate(-3deg)}
+.reveal .target-name,.reveal .target-roll{animation:drop .7s cubic-bezier(.2,.8,.2,1) both}
+.reveal .target-name{animation-delay:.15s}
+@keyframes drop{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+.owner{max-width:520px;margin:28px auto 0;padding-top:18px;border-top:1.5px dashed var(--line)}
+.owner .btn{margin-top:4px}
+.spinner{font:500 .9rem var(--mono);color:var(--muted)}
+.note{max-width:520px;margin:20px auto 0;text-align:center;color:var(--muted);font-size:.88rem}
+
+/* gifts */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:720px){.cols{grid-template-columns:1fr}}
+.col{background:var(--card);border:1.5px solid var(--line);padding:24px;border-radius:4px;min-width:0}
+.col h2{font:400 1.8rem/1 var(--display);margin:0 0 4px}
+.col>p{margin:0 0 18px;color:var(--muted);font-size:.9rem}
+.col h3{font:500 .75rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:20px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.chips li{background:var(--soft);padding:5px 11px;border-radius:99px;font-size:.92rem}
+.girls h2{color:var(--red)} .boys h2{color:var(--green)}
+footer{margin-top:40px;text-align:center;font-size:.8rem;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.reveal .target-name,.reveal .target-roll{animation:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Young+Serif&display=swap">
+
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="santa" viewBox="0 0 120 120"><g stroke="#3a2a22" stroke-width="2.5" stroke-linejoin="round"><path d="M20 68C16 108 44 118 60 118S104 108 100 68C84 92 36 92 20 68Z" fill="#ffffff"/><ellipse cx="60" cy="68" rx="27" ry="20" fill="#f2c29b"/><circle cx="50" cy="68" r="2.6" fill="#3a2a22" stroke="none"/><circle cx="70" cy="68" r="2.6" fill="#3a2a22" stroke="none"/><circle cx="60" cy="76" r="5.5" fill="#e58b78"/><path d="M60 82C50 78 38 84 40 92C44 98 56 92 60 88C64 92 76 98 80 92C82 84 70 78 60 82Z" fill="#ffffff"/><path d="M22 56C20 20 50 6 78 18C94 25 100 40 98 56Z" fill="#c1272d"/><rect x="14" y="50" width="92" height="18" rx="9" fill="#ffffff"/><circle cx="94" cy="20" r="9" fill="#ffffff"/></g></symbol></svg>
+<div class="stripe"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">B.Com Accounting &amp; Finance · 2024–2027</p>
+      <h1>Secret <em>Santa</em></h1>
+    </div>
+    <div class="hr">
+      <svg class="santa" viewBox="0 0 120 120" role="img" aria-label="Santa Claus"><use href="#santa"/></svg>
+      <div class="count" aria-live="polite"><b id="drawn">–</b>of <span id="total">38</span> drawn</div>
+    </div>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" id="t-draw" aria-selected="true" aria-controls="draw">Who are you gifting?</button>
+    <button role="tab" id="t-gifts" aria-selected="false" aria-controls="gifts">Gift ideas</button>
+  </nav>
+
+  <section id="draw" role="tabpanel">
+    <div class="tag" id="tag"><div class="spinner">Connecting…</div></div>
+    <p class="note" id="note"></p>
+    
+  </section>
+
+  <section id="gifts" role="tabpanel" hidden>
+    <div class="santa-row"><svg class="santa" viewBox="0 0 120 120" aria-hidden="true"><use href="#santa"/></svg><p>Santa's shortlist. Pick what suits them best.</p></div>
+    <div class="cols">
+      <div class="col girls">
+        <h2>For girls</h2><p>Pick one or put a few together.</p>
+        <h3>Accessories</h3>
+        <ul class="chips"><li>Earrings</li><li>Bracelet</li><li>Hair clips</li><li>Clutches</li><li>Scrunchies and hair ties</li><li>Neck accessories</li><li>Keychains</li><li>Wallets</li></ul>
+        <h3>Makeup</h3>
+        <ul class="chips"><li>Lipstick</li><li>Lip liner</li><li>Lip oil</li><li>Lip tint</li><li>Lip plumper</li><li>Eyeshadow</li><li>Eyeliner</li><li>Mascara</li><li>Blush</li><li>Highlighter</li><li>Glitter highlighter</li><li>Makeup brush set</li><li>Aesthetic makeup mirror</li><li>Press-on nails</li></ul>
+        <h3>Skin, hair and scent</h3>
+        <ul class="chips"><li>Any skincare</li><li>Fragrances</li><li>Curl cream or gel (for curly hair)</li></ul>
+        <h3>Stationery</h3>
+        <ul class="chips"><li>Cute pen set</li><li>Journaling diary</li><li>Sketchbook</li><li>Pen brush set</li><li>Paint palette</li><li>Pen stand</li><li>Decorative sketch pens</li></ul>
+        <h3>Home and treats</h3>
+        <ul class="chips"><li>Chocolates</li><li>Home decor items</li><li>Decorative candles</li><li>Jewellery storage box</li></ul>
+      </div>
+      <div class="col boys">
+        <h2>For boys</h2><p>Pick one or put a few together.</p>
+        <h3>Wear it</h3>
+        <ul class="chips"><li>Sunglasses</li><li>Cap</li><li>Chains</li><li>Rings</li><li>Bracelets</li><li>Perfumes</li></ul>
+        <h3>Fun and fandom</h3>
+        <ul class="chips"><li>Hot Wheels</li><li>Anime figures</li><li>Superhero poster</li><li>Avengers: Doomsday ticket</li><li>Books to read</li></ul>
+        <h3>Snacks and drinks</h3>
+        <ul class="chips"><li>Chips and snacks</li><li>Diet Coke cans</li><li>Monster Energy</li><li>Red Bull</li></ul>
+        <h3>More ideas</h3>
+        <ul class="chips"><li>Rubik's cube</li><li>Playing cards</li><li>Keychains</li><li>Wallet</li><li>Body spray or deodorant</li><li>Mobile stand</li><li>Phone cover</li><li>Coffee mug</li><li>Chocolates</li><li>Funky socks</li><li>Desk organiser</li><li>Sticker pack</li><li>Notebook and pen set</li></ul>
+      </div>
+    </div>
+  </section>
+  <footer>Keep it secret. Keep it kind.</footer>
+</div>
+
+<script>
+const ROSTER = [["24BCF002", "ABINAYA N"], ["24BCF003", "ABINAYA R"], ["24BCF004", "ABINAYA S M"], ["24BCF005", "ABISHEK S"], ["24BCF009", "BLESSY JOSELYN CHANDRABOSE"], ["24BCF010", "DEVATHARSHINI V"], ["24BCF013", "DHARSHINI R"], ["24BCF014", "DIYA P"], ["24BCF017", "GNANASOUNDARYA S"], ["24BCF018", "GOPIKA A"], ["24BCF020", "HAMSITHA GANESH"], ["24BCF022", "HARINE D"], ["24BCF023", "HARSADHA S"], ["24BCF024", "HASMITHA J K"], ["24BCF025", "HEPSIBA C"], ["24BCF026", "ILAKKIYA R"], ["24BCF027", "JAYASHREE R"], ["24BCF028", "JAYASREE S"], ["24BCF032", "LOGESHWARI B S"], ["24BCF033", "MAKIMITTHA G"], ["24BCF034", "MARKS DIVYA M"], ["24BCF035", "MOUNIKA P"], ["24BCF037", "NIRANJAN R"], ["24BCF038", "NISHALINI R"], ["24BCF042", "PARTH JAIN"], ["24BCF044", "PAVYA S"], ["24BCF045", "PON RAM S"], ["24BCF048", "SAHANA S D"], ["24BCF049", "SAMRA KOUSAR H"], ["24BCF053", "SIVADHEEP ARUMUGAM R"], ["24BCF054", "SMITHA V"], ["24BCF055", "SREE VARSHA R"], ["24BCF056", "SRINIDHE P"], ["24BCF058", "SRINITHI R"], ["24BCF059", "SUBAKANIHASRI S"], ["24BCF062", "THARANI DHARAN S V"], ["24BCF063", "VAISHNAVI G"], ["24BCF064", "VISHNU K"]];
+const NAME = Object.fromEntries(ROSTER);
+const ROLLS = ROSTER.map(r => r[0]);
+const $ = id => document.getElementById(id);
+const tag = $("tag"), note = $("note");
+document.getElementById("total").textContent = ROLLS.length;
+
+/* tabs */
+function showTab(name){
+  const g = name === "gifts";
+  $("draw").hidden = g; $("gifts").hidden = !g;
+  $("t-draw").setAttribute("aria-selected", String(!g));
+  $("t-gifts").setAttribute("aria-selected", String(g));
+}
+$("t-draw").onclick = () => { showTab("draw"); try{history.replaceState(null,"","#draw")}catch(e){} };
+$("t-gifts").onclick = () => { showTab("gifts"); try{history.replaceState(null,"","#gifts")}catch(e){} };
+if (location.hash === "#gifts") showTab("gifts");
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function norm(s){
+  s = String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (/^\d{1,3}$/.test(s)) s = "24BCF" + s.padStart(3, "0");
+  if (/^BCF\d{3}$/.test(s)) s = "24" + s;
+  return s;
+}
+
+const SUPABASE_URL = "https://eviuohjzrhcjjvzhlxil.supabase.co";      // e.g. https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2aXVvaGp6cmhjamp2emhseGlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NDA1NTcsImV4cCI6MjExMzUxNjU1N30.sOP4rtSEBW5zh823CaTXiqS_TMGZskQtdm9QN3MNPNc";
+
+let myResult = null;
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let token = store("santa_token");
+if (!token){ token = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("")); store("santa_token", token); }
+function setTag(html){ tag.innerHTML = html; }
+
+async function rpc(fn, body){
+  const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+    body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw { code: (data && data.message) || "failed" };
+  return data;
+}
+async function paintCount(){ try { $("drawn").textContent = await rpc("drawn_count"); } catch (e) {} }
+
+function showEntry(err){
+  setTag(`
+    <h2>Find out who you are gifting</h2>
+    <p>Enter your own roll number. You can do this only once, so check it before you confirm.</p>
+    <form id="f" autocomplete="off">
+      <label for="roll">Your roll number</label>
+      <input id="roll" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="24BCF001" maxlength="14">
+      <p class="err" id="err" role="alert">${err ? esc(err) : ""}</p>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+    <p class="warn">One roll number, one draw. Once it is used, nobody can enter it again.</p>`);
+  $("f").onsubmit = e => { e.preventDefault(); onEnter($("roll").value); };
+  $("roll").focus();
+}
+function onEnter(raw){
+  const roll = norm(raw);
+  const bad = m => { $("err").textContent = m; };
+  if (!roll) return bad("Type your roll number first.");
+  if (roll === "24BCF060") return bad("This roll number is not taking part in the Secret Santa.");
+  if (!NAME[roll]) return bad("This roll number is not in the Secret Santa list. Check it and use the format 24BCF001.");
+  showConfirm(roll);
+}
+function showConfirm(roll, err){
+  setTag(`
+    <p class="to">Please confirm</p>
+    <div class="you">${esc(roll)}<small>${esc(NAME[roll])}</small></div>
+    <p class="warn">Is this you? After you confirm, this roll number is locked and nobody can enter it again.</p>
+    <p class="err" id="err" role="alert">${err ? esc(err) : ""}</p>
+    <button class="btn" id="go">Yes, this is me. Draw my Santa</button>
+    <button class="btn alt" id="back">Go back</button>`);
+  $("back").onclick = () => showEntry();
+  $("go").onclick = async () => {
+    $("go").disabled = true; $("back").disabled = true; $("go").textContent = "Drawing…";
+    try {
+      const r = await rpc("claim_santa", { p_roll: roll, p_token: token });
+      store("santa_roll", roll);
+      myResult = r; showResult(true); paintCount();
+    } catch (e) {
+      if (e.code === "roll_used") showEntry("This roll number has already been used. Each roll number can be entered only once. If this is you on a new phone or browser, ask the organiser.");
+      else if (e.code === "not_found") showEntry("That roll number is not on the class list.");
+      else showConfirm(roll, "Something went wrong and nothing was locked. Check your internet and try again.");
+    }
+  };
+}
+function showResult(fresh){
+  const r = myResult;
+  setTag(`
+    <div class="${fresh ? "reveal" : ""}">
+      <svg class="santa" viewBox="0 0 120 120" aria-hidden="true" style="width:56px;height:56px;float:right"><use href="#santa"/></svg>
+      <p class="to">You are the Secret Santa for (your gift person)</p>
+      <div class="target-roll">${esc(r.target)}</div>
+      <div class="target-name">${esc(NAME[r.target] || "")}</div>
+      <span class="lock">Locked · you are ${esc(r.giver)}</span>
+    </div>`);
+  note.textContent = "Tell nobody. Have a look at the Gift ideas tab for inspiration.";
+}
+
+async function boot(){
+  if (SUPABASE_URL.startsWith("PASTE")){ setTag("<h2>Setup needed</h2><p>Add your Supabase URL and key at the top of the script in index.html. See README.md.</p>"); return; }
+  paintCount();
+  const saved = store("santa_roll");
+  if (saved){
+    try { myResult = await rpc("claim_santa", { p_roll: saved, p_token: token }); showResult(false); return; } catch (e) {}
+  }
+  showEntry();
+}
+boot();
+</script>
+
+</body></html>
